@@ -48,6 +48,7 @@ const Correspondance VERSION_STEAM[] = {
     { 0x1035DD0, 0x0ECFAA0 },   // groupes.cpp:62 -- exact 1.00
     { 0x105A1C0, 0x0EF4B80 },   // menu_ap.cpp:64 -- exact 1.00
     { 0x105A3A0, 0x0EF4D60 },   // menu_ap.cpp:1286 -- exact 1.00
+    { 0x105A8F0, 0x0EF52B0 },   // vitesse.cpp (etat "selectionne" d'un bouton) -- motif d'octets masque, unique (2026-12-02)
     { 0x105AC90, 0x0EF5650 },   // lois_ap.cpp:1074 -- exact 1.00
     { 0x1079AA0, 0x0F14060 },   // hooks_loc.cpp:487 -- exact 1.00
     { 0x1107140, 0x0FA0960 },   // IconSubManager.cpp:649 -- exact 1.00
@@ -67,6 +68,12 @@ const Correspondance VERSION_STEAM[] = {
     { 0x1265DF0, 0x10FF200 },   // mod_common.cpp:1484 -- exact 1.00
     { 0x1267C50, 0x1101060 },   // scenario.cpp:105 -- exact 1.00
     { 0x126C9F0, 0x1105E00 },   // mod_common.cpp:1486 -- exact 1.00
+    { 0x126D630, 0x1106A40 },   // vitesse.cpp (sequence : x1 impose) -- motif d'octets masque, unique dans les deux exes (2026-12-02)
+    { 0x126D710, 0x1106B20 },   // vitesse.cpp (x1 : techno recherchee) -- motif d'octets masque, unique (2026-12-02)
+    { 0x126D780, 0x1106B90 },   // vitesse.cpp (x1 : lieu de recherche active) -- motif d'octets masque, unique (2026-12-02)
+    { 0x126E990, 0x1107DA0 },   // vitesse.cpp (retour a x1) -- motif d'octets masque, unique (2026-12-02)
+    { 0x126EB00, 0x1107F10 },   // vitesse.cpp (choix du palier de vitesse) -- motif d'octets masque, unique (2026-12-02)
+    { 0x126EB60, 0x1107F70 },   // vitesse.cpp (pause du joueur) -- motif d'octets masque, unique (2026-12-02)
     { 0x1283EA0, 0x111D2B0 },   // scenarios_ap.cpp:85 -- exact 1.00
     { 0x1283F90, 0x111D3A0 },   // sauvegardes_ap.cpp:29 -- appels de FUN_1412878d0 identiques (+0x89D), 2026-11-10
     { 0x1284EB0, 0x111E2C0 },   // sauvegardes_ap.cpp:28 -- seul appelant de 0x1C29F80, meme taille, 2026-11-10
@@ -146,6 +153,7 @@ const Correspondance VERSION_STEAM[] = {
     { 0x1B2CB40, 0x19CB3B0 },   // scenarios_ap.cpp:86 -- exact 1.00
     { 0x1B2DCC0, 0x19CC530 },   // mod_common.h:216 -- exact 1.00
     { 0x1B2E8C0, 0x19CD130 },   // scenarios_ap.cpp:322 -- exact 1.00
+    { 0x1B63E60, 0x1A04B50 },   // vitesse.cpp (touches du temps) -- motif d'octets masque, unique, meme plage de touches 0xC..0x22 (2026-12-02)
     { 0x1BB2B60, 0x1A53880 },   // IconSubManager.cpp:554 -- exact 1.00
     { 0x1BB2D30, 0x1A53A50 },   // IconSubManager.cpp:554 -- exact 1.00
     { 0x1BBB480, 0x1A5C1A0 },   // lois_ap.cpp (donnees d'un noeud du livre) -- voisinage, octets identiques hors rip (2026-11-10)
@@ -159,6 +167,8 @@ const Correspondance VERSION_STEAM[] = {
     { 0x1BC6800, 0x1A67540 },   // historique_ap.cpp (init de l'arbre des technos) -- reference unique a "TECHTREE_PARENT" (2026-11-21)
     { 0x1BCA5A0, 0x1A6B2E0 },   // hooks_research.cpp (rafraichissement d'un noeud, arbre) -- voisinage, octets identiques hors rip (2026-11-10)
     { 0x1BCC1A0, 0x1A6CEE0 },   // temperature.cpp:731 -- exact 1.00
+    { 0x1BCC8F0, 0x1A6D630 },   // vitesse.cpp (init du panneau du temps du HUD) -- motif d'octets masque, unique (2026-12-02)
+    { 0x1BCD550, 0x1A6E290 },   // vitesse.cpp (surbrillance des boutons de vitesse) -- motif d'octets masque, unique (2026-12-02)
     { 0x1BE67F0, 0x1A87530 },   // IconSubManager.cpp:553 -- exact 1.00
     { 0x1C19460, 0x1ABA210 },   // evenements.cpp:942 -- exact 1.00
     { 0x1C1A0E0, 0x1ABAE90 },   // scooting.cpp:2229 -- exact 1.00
@@ -188,6 +198,7 @@ const Correspondance VERSION_STEAM[] = {
     { 0x2C32A40, 0x2B8F800 },   // groupes.cpp:322 -- global (references exactes)
     { 0x2C34490, 0x2B91010 },   // lois.cpp:29 -- global (references exactes)
     { 0x2C38E90, 0x2B95A20 },   // victoire.cpp:48 -- global (references exactes)
+    { 0x2C38FE4, 0x2B95B74 },   // vitesse.cpp (table des paliers de vitesse, GameConfig +0x204) -- relu dans FUN_14126e990 / FUN_14126eb00 apparies (2026-12-02)
     { 0x2C38FF0, 0x2B95B80 },   // groupes.cpp:323 -- global (references exactes)
     { 0x2C3C408, 0x2B992B8 },   // hooks_research.cpp (systeme des batiments) -- reference de FUN_14179d030, meme decalage (2026-11-22)
     { 0x40615C0, 0x3FBE470 },   // MessageManager.cpp:434 -- global (references exactes)

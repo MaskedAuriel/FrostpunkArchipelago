@@ -24,3 +24,18 @@ void HistoriqueNoeudTechnoConstruit();
 // thread de l'interface ; 'livre' = le panneau) : legende du livre, a gauche
 // de CUSTOM_CLOSE_BUTTON, une fois par panneau.
 void HistoriqueLivreConstruit(uintptr_t livre);
+
+// Outils d'interface pour d'autres modules (vitesse.cpp, 2026-12-02), thread
+// du jeu. HudCopierBoutonDecale : copie d'un bouton du HUD (animateur garde)
+// dans un conteneur vide place en (dx, dy) dans 'parent' (0 : parent du
+// modele). L'animateur impose a la copie la position locale du modele.
+uintptr_t HudCopierBoutonDecale(uintptr_t modele, uintptr_t parent, float dx, float dy);
+bool      HudBrancherClic(uintptr_t bouton, void (*fn)(uintptr_t, uintptr_t, uintptr_t, uintptr_t));
+uintptr_t HudPrendrePoignee(uintptr_t obj);
+uintptr_t HudObjetDePoignee(uintptr_t poignee);
+void      HudLacherPoignee(uintptr_t& poignee);
+void      HudPoserCouleur(uintptr_t el, const float* rgba);
+void      HudPoserTextes(uintptr_t el, const wchar_t* texte);
+void      HudPlacer(uintptr_t el, float x, float y);    // translation locale
+void      HudRelayout(uintptr_t layout);                // remise en page d'un UILayout (differee)
+void      HudDecrireArbre(uintptr_t el, int profMax);   // journal [HIST]

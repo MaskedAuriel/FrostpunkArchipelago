@@ -152,6 +152,7 @@ parce qu'il est difficile : l'auteur a refusé cette proposition à chaque fois.
 
 Ces règles sont issues de crashs réels. Les enfreindre casse le jeu.
 
+| `vitesse.h/.cpp` | **Vitesse du jeu** (2026-12-02) : palier turbo (Very fast x facteur, pose dans la table des paliers `+0x2C38FE4`) et retours forces a x1 du jeu neutralises (journee, meteo, carte, bulle, techno, sequence) ; log `[VITESSE]` |
 1. **Ne jamais donner au jeu un tampon statique.**
    Toute chaîne ou structure remise au moteur doit être allouée par
    **l'allocateur du moteur** (`MoteurAlloc`, `modBase + 0xE27BF0`). Un tampon
@@ -782,6 +783,25 @@ remplacées par le `slot_data` (`ApAppliquerSlotData`, archipelago.cpp,
 appelé par le réseau ; `mods\ap_slot_data.txt` supprimé le 2026-11-04) :
 `g_difficulteCible` (scenarios_ap.cpp, Hard), `g_scenariosGoal` (A New
 Home seul), `g_heuresLivraison` (24 h).
+
+- **Vitesse du jeu (turbo, retours a x1)** — `.claude/chantiers/vitesse.md`.
+  **2026-12-02** (demande de l'auteur), `vitesse.h/.cpp`. Vitesse = float
+  `*(+0x2C30130) + 0xD0` ; paliers = table `+0x2C38FE4` (GameConfig
+  `+0x204`, Normal / Fast / Very fast) ; choix d'un palier `FUN_14126eb00`.
+  Paliers du jeu : 1 / 3 / 12. **Turbo** = Very fast x8 = **x96** (auteur, 2026-12-02 ;
+  `mods\vitesse_turbo.txt` pour un autre facteur), pose dans `table[2]`
+  tant qu'il est actif : **4e bouton du HUD** a droite de Very fast (copie
+  orange de `BUTTON_VERYFAST`, hook de l'init du panneau du temps
+  `FUN_141bcc8f0` et de la surbrillance `FUN_141bcd550`) ou Increase a Very
+  fast ; tout autre choix de vitesse en sort (double pression retiree, non
+  percue par l'auteur). **Retours a x1 neutralises** :
+  `FUN_14126e990` (debut de journee, meteo / tempete, fermeture de la
+  carte, bulle de dilemme), techno recherchee `FUN_14126d710`, 1er lieu de
+  recherche `FUN_14126d780` ; sequence `FUN_14126d630` : vitesse reprise a
+  la fin. Fin de partie et pauses du jeu non touchees. **4e bouton VALIDE
+  le 2026-12-02** (place a droite de Very fast hors de la rangee
+  `GameSpeedPanel`, ecart des boutons `UILayout +0x290` ramene a 2) ;
+  retours a x1 neutralises : pas encore confirmes un par un.
 
 **Journaux nettoyes pour la 1.0 (2026-11-22, demande de l'auteur)** : retires
 les dumps de structures et d'arbres d'interface (`[POPUP]`, `[MENU]`,

@@ -36,6 +36,7 @@
 #include "historique_ap.h"
 #include "scenarios_ap.h"
 #include "victoire.h"
+#include "vitesse.h"
 #include "temperature.h"
 #include "quetes.h"
 #include "reseau_ap.h"
@@ -464,6 +465,7 @@ DWORD WINAPI PayloadThread(LPVOID)
 	InstallHistoriqueAP(modBase);   // historique de la session AP (HUD en jeu)
 	InstallHooksScenarios(modBase);   // scenarios verrouilles tant qu'Archipelago ne les debloque pas
 	InstallHooksVictoire(modBase);    // fin de partie : checks de victoire selon le mode
+	InstallHooksVitesse(modBase);     // palier turbo, retours forces a x1 neutralises (2026-12-02)
 	InstallHooksSauvegardes(modBase); // liste des sauvegardes : celles de la session Archipelago seulement
 
 

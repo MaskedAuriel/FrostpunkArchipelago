@@ -1529,6 +1529,61 @@ void HistoriqueLivreConstruit(uintptr_t livre)
     ConstruireLegendeLivre(livre);
 }
 
+// --- Outils d'interface pour d'autres modules (vitesse.cpp, 2026-12-02) ------------
+// Copie d'un bouton du HUD AVEC son animateur (sans lui la copie est
+// invisible, 4e test de l'historique) : l'animateur lui impose la meme
+// translation que le modele, donc on la porte dans un conteneur vide de
+// taille nulle (copie de DESCRIPTION_VIDEO, comme ConstruireBouton), ajoute au
+// parent donne (0 : celui du modele) et place en (dx, dy). Renvoie la copie
+// (0 : KO).
+uintptr_t HudCopierBoutonDecale(uintptr_t modele, uintptr_t parent, float dx, float dy)
+{
+    if (modele < 0x10000) return 0;
+    if (!parent && (!SafeRead((void*)(modele + EL_PARENT), &parent, 8) || parent < 0x10000)) return 0;
+    uintptr_t b = Cloner(modele);
+    if (!b) return 0;
+    uintptr_t conteneur = 0;
+    if (ModeleTutoriel()) {
+        uintptr_t noeud = ChercherNoeud(g_tuto.racine, "DESCRIPTION_VIDEO");
+        conteneur = noeud ? InstancierNoeud(noeud, g_tuto.res) : 0;
+    }
+    if (conteneur) {
+        uintptr_t zero = 0;
+        SafeWrite((void*)(conteneur + EL_RECETTE), &zero, 8);
+        if (!AjouterEnfant(parent, conteneur)) return 0;
+        Montrer(conteneur, true);
+        Dimensionner(conteneur, 0.f, 0.f);
+        Placer(conteneur, dx, dy);
+        if (!AjouterEnfant(conteneur, b)) return 0;
+    } else {
+        printf("[HIST] pas de conteneur pour la copie de bouton : pose directe\n");
+        if (!AjouterEnfant(parent, b)) return 0;
+    }
+    Montrer(b, true);
+    return b;
+}
+
+bool HudBrancherClic(uintptr_t bouton, void (*fn)(uintptr_t, uintptr_t, uintptr_t, uintptr_t))
+{
+    return BrancherClic(bouton, fn);
+}
+
+uintptr_t HudPrendrePoignee(uintptr_t obj)       { return PrendrePoignee(obj); }
+uintptr_t HudObjetDePoignee(uintptr_t poignee)   { return ObjetDePoignee(poignee); }
+void      HudLacherPoignee(uintptr_t& poignee)   { LacherPoignee(poignee); }
+void      HudPoserCouleur(uintptr_t el, const float* rgba) { PoserCouleurEl(el, rgba); }
+void      HudPoserTextes(uintptr_t el, const wchar_t* texte) { PoserTousLesTextes(el, texte); }
+void      HudPlacer(uintptr_t el, float x, float y) { Placer(el, x, y); }
+void      HudRelayout(uintptr_t layout) { Relayout(layout); }
+
+void HudDecrireArbre(uintptr_t el, int profMax)
+{
+    int avant = g_lignes;
+    g_lignes = 0;
+    DecrireArbreElements(el, 0, profMax);
+    g_lignes = avant;
+}
+
 void InstallHistoriqueAP(uintptr_t modBase)
 {
     struct { uintptr_t off; void* hk; void** orig; const char* nom; } h[] = {
