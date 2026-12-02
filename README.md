@@ -1,6 +1,6 @@
 # Frostpunk Archipelago
 
-Version 1.0.1 (mod and apworld). What changed: [CHANGELOG](CHANGELOG.md).
+Version 1.0.2 (mod and apworld). What changed: [CHANGELOG](CHANGELOG.md).
 
 A mod that allow **Frostpunk** to be used in an [Archipelago](https://archipelago.gg)
 multiworld randomizer game. Technologies, laws, quests and exploration sites
@@ -105,6 +105,8 @@ resources, survivor convoys, traps) come from the multiworld.
 3. Pick an unlocked scenario. Locked scenarios unlock when you receive their
    `Scenario Unlock` item. The difficulty is set by your YAML and cannot be
    changed.
+4. Speed: a 4th button (orange, right of *Very fast*) runs the game at 8×
+   *Very fast*, and the game no longer drops back to normal speed on its own.
 
 ### Checks (locations)
 
@@ -144,8 +146,6 @@ during a run.
 - Epic (2021 build) and Steam (2025 build) only. A game update changes the
   executable: the mod then disables itself until it is updated.
 - Endless mode and The Rifts are not supported.
-- The game must be **unpaused** for received items, messages and convoys to
-  be applied.
 
 ## Bug reports
 

@@ -1,5 +1,36 @@
 # Changelog
 
+## 1.0.2 — 2026-12-02
+
+### Added
+- **Turbo game speed**: a 4th speed button (orange, right of *Very fast*)
+  runs the game at 8× *Very fast*. The *Increase game speed* key at
+  *Very fast* also switches to it; any other speed choice leaves it.
+- The game no longer drops back to normal speed on its own (start of a day,
+  weather / storm, closing the world map, dilemma bubble, research done,
+  first research building). After a cutscene, the previous speed comes back.
+  Your own pauses and the end of a game are unchanged.
+
+### Fixed
+- **Scouts and older saves**: loading an earlier save of the same game no
+  longer gives the scouts checks they picked up after that save. The scouts
+  now carry exactly what they carried when the save was made (only for saves
+  made with 1.0.2 or later).
+- **Archipelago saves in the load menu**: the list of the session's saves is
+  now refreshed when you connect to another slot or seed, and the mod waits
+  for the session to be known before filtering the list.
+- **Stability**: received items, messages, convoys and other Archipelago
+  actions are now applied once per frame on the game's own thread, also while
+  the game is paused (they used to wait for the game to resume). Several
+  crash causes found in a code review were removed, notably around loading a
+  save while items were being delivered.
+- More details in the log about the session's saves, to help with bug
+  reports.
+
+### Compatibility
+- The apworld is unchanged except for its version number: seeds generated
+  with 1.0.1 work with 1.0.2.
+
 ## 1.0.1 — 2026-11-25
 
 ### Added
