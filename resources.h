@@ -7,6 +7,9 @@
 #include "mod_common.h"
 
 void InstallResourceHooks(uintptr_t modBase);
+// Toutes les pompes du thread du jeu (popups, groupes, bulles, lois, technos,
+// quetes...). Appelee une fois par image par la pompe d'image (mod_common.cpp).
+void PompesDuJeu();
 
 // Valeur actuelle d'une ressource par nom ("coal", "wood", ...). -1 si inconnue.
 int  Res_Get(const char* name);

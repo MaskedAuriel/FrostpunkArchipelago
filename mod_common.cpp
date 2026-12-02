@@ -8,6 +8,7 @@
 #include "scooting.h"   // ScootingApresChargement
 #include "lois_ap.h"    // LoisAPApresChargement
 #include "archipelago.h" // ApItemsApresChargement (livraisons de la sauvegarde)
+#include "hooks_research.h" // TechModifsOublier (entree de LoadGame)
 #include "MinHook.h"
 #include <psapi.h>
 
@@ -1423,8 +1424,34 @@ static void NoterPointChargement(const char* point)
         GetCurrentThreadId(), n, (unsigned long long)(debut ? t - debut : 0));
 }
 
+static void PartieOublier(const char* raison);   // cycle de vie, plus bas
+static SRWLOCK g_verrouPartie = SRWLOCK_INIT;
+static thread_local int t_profondeurChargement = 0;   // LoadGame imbrique : verrou pris une fois
+
+void PartieVerrouTickDebut() { AcquireSRWLockShared(&g_verrouPartie); }
+void PartieVerrouTickFin()   { ReleaseSRWLockShared(&g_verrouPartie); }
+
 static uintptr_t hkLoadGame(uintptr_t jeu, uintptr_t nom, uintptr_t p3, uintptr_t p4)
 {
+    // Revue de code du 2026-11-28 : le chargement detruit expeditions, sites,
+    // economie... Avant, PartiePrete() restait vrai jusqu'au tick suivant et le
+    // tick du thread du mod pouvait ecrire dans ces objets liberes (corruption
+    // du tas, c0000374 du 2026-11-10). On attend la fin du tick en cours, on
+    // oublie la partie tout de suite, et le tick reste bloque jusqu'a la sortie.
+    bool exterieur = (t_profondeurChargement++ == 0);
+    if (exterieur) {
+        AcquireSRWLockExclusive(&g_verrouPartie);
+        PartieOublier("LoadGame");
+        TechModifsOublier();         // modificateurs en attente de l'ancienne partie
+    }
+    struct Sortie {
+        bool ext;
+        ~Sortie() {
+            --t_profondeurChargement;
+            if (ext) ReleaseSRWLockExclusive(&g_verrouPartie);
+        }
+    } sortie{ exterieur };
+
     NoterPointChargement("LoadGame : entree");
     GroupesAvantChargement();
     // Reperes immediats (crash c0000374 du 2026-11-10 pendant un chargement :
@@ -1461,9 +1488,43 @@ static uintptr_t hkApresChargementTemps(uintptr_t sys, uintptr_t p2, uintptr_t p
     return oApresChargementTemps(sys, p2, p3, p4);
 }
 
+// --- Pompe d'image (revue de code du 2026-11-28) -----------------------------
+// FUN_141268a70 (Steam 0x1101E80) = FrostpunkGame::Tick, appele une fois par
+// image sur le thread du jeu (FUN_14125e550, objet global DAT_142c2fd40).
+// Decompile : 1. chargement demande (+0x1e20) -> LoadGame puis retour ;
+// 2. sinon tick des sous-systemes (+0x4a8, vtable +0xF0) puis de l'etat
+// courant (+0x438, vtable +0x30 : la simulation). A l'ENTREE, aucune
+// simulation, aucune interface et aucun chargement en cours : point sur pour
+// ecrire dans les objets du jeu. Tourne aussi en pause.
+// Contrairement aux pompes de ModifyResource, qui peuvent tomber au milieu
+// d'un traitement du jeu (dechargement d'une cargaison...).
+static Fonction4_t oTickJeu = nullptr;
+
+static void PompeImage()
+{
+    // Expeditions et sites (ecritures dans les cargaisons et le contenu des
+    // sites) : avant sur le thread du mod, en concurrence avec le jeu.
+    static ULONGLONG prochain = 0;
+    ULONGLONG maintenant = GetTickCount64();
+    if (maintenant >= prochain) {
+        prochain = maintenant + 1000;
+        CHRONO(ScootingTick());
+    }
+    // Toutes les autres pompes, a chaque image (resources.cpp, 2026-12-02).
+    PompesDuJeu();
+}
+
+static uintptr_t hkTickJeu(uintptr_t jeu, uintptr_t p2, uintptr_t p3, uintptr_t p4)
+{
+    NoterThread("FrostpunkGame::Tick");
+    PompeImage();
+    return oTickJeu(jeu, p2, p3, p4);
+}
+
 void InstallTraceChargement(uintptr_t modBase)
 {
     struct { uintptr_t off; void* hk; Fonction4_t* orig; const char* nom; } h[] = {
+        { Adr(0x1268A70), (void*)&hkTickJeu,              &oTickJeu,              "FrostpunkGame::Tick (pompe d'image)" },
         { Adr(0x1265DF0), (void*)&hkLoadGame,             &oLoadGame,             "LoadGame" },
         { Adr(0x1286840), (void*)&hkLectureSauvegarde,    &oLectureSauvegarde,    "lecture de la sauvegarde" },
         { Adr(0x126C9F0), (void*)&hkApresChargementTemps, &oApresChargementTemps, "verification apres chargement" },

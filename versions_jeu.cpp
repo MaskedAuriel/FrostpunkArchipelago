@@ -67,6 +67,7 @@ const Correspondance VERSION_STEAM[] = {
     { 0x11FD800, 0x1096C10 },   // menu_ap.cpp:76 -- exact 1.00
     { 0x1265DF0, 0x10FF200 },   // mod_common.cpp:1484 -- exact 1.00
     { 0x1267C50, 0x1101060 },   // scenario.cpp:105 -- exact 1.00
+    { 0x1268A70, 0x1101E80 },   // mod_common.cpp (FrostpunkGame::Tick, pompe d'image) -- motif unique, appel de LoadGame au meme decalage (2026-11-28)
     { 0x126C9F0, 0x1105E00 },   // mod_common.cpp:1486 -- exact 1.00
     { 0x126D630, 0x1106A40 },   // vitesse.cpp (sequence : x1 impose) -- motif d'octets masque, unique dans les deux exes (2026-12-02)
     { 0x126D710, 0x1106B20 },   // vitesse.cpp (x1 : techno recherchee) -- motif d'octets masque, unique (2026-12-02)

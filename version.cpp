@@ -494,19 +494,23 @@ DWORD WINAPI PayloadThread(LPVOID)
 		if (GetTickCount() > prochain) {
 			
 			prochain = GetTickCount() + 1000;
+			// Verrou de partie (2026-11-28) : LoadGame attend la fin de ce bloc
+			// et le bloque pendant tout le chargement (mod_common.cpp).
+			PartieVerrouTickDebut();
 			CHRONO(EnsureTechSelf());
 			CHRONO(EnsureResSelf());
 			CHRONO(PartieTick());          // chargements + references globales
 			CHRONO(CaptureRunState());
-			CHRONO(TechPersistanceTick()); // technos : sauvegarde locale de la partie
-			CHRONO(ScootingTick());
+			// TechPersistanceTick : passe sur le thread du jeu (TechPompe, 2026-11-28).
+			// ScootingTick : passe sur le thread du jeu (pompe d'image, mod_common.cpp, 2026-11-28).
 			CHRONO(SurveillerArbreTechno());
+			PartieVerrouTickFin();
 #ifndef AP_RELEASE
 			RapportSubstitutions();        // DIAG : chargements des atlas substitues
 			SchemaReflexionTick();         // Big map : schema de la reflexion (une fois)
 #endif
 		}
-		CouleursMessagesTick();   // couleur de nos messages, 2 s apres leur ajout
+		// CouleursMessagesTick : passe sur le thread du jeu (PompeNotifications, 2026-11-28).
 		Sleep(16);            // evite de saturer un coeur du CPU
 	}
 	return 0;

@@ -179,6 +179,10 @@ static void ApLocCapturerModele(uintptr_t ret)
     if (g_apLocPret || ret <= 0x10000) return;
     uintptr_t chars = 0;
     if (!SafeRead((void*)ret, &chars, 8) || chars <= 0x10000) return;
+    // Regle 2 (2026-11-28) : modele retenu seulement s'il porte un en-tete de
+    // comptage valide (self a chars - 0x0C = chars - 0x14), comme PoserEnteteFigee.
+    uintptr_t self = 0;
+    if (!SafeRead((void*)(chars - 0x0C), &self, 8) || self != chars - 0x14) return;
     if (!SafeRead((void*)ret, g_apLoc, sizeof(g_apLoc))) return;
     g_modeleChars = chars;
     g_apLocPret = true;

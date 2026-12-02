@@ -1493,9 +1493,13 @@ static int ConstruireListePortee(int cible, wchar_t* out, int maxChars)
     int nListe = g_exps[cible].nEnAttente;
     if (nListe <= 0) { liste = g_exps[cible].retour; nListe = g_exps[cible].nRetour; }
     if (nListe <= 0) return 0;
+    if (nListe > MAX_EN_ATTENTE) nListe = MAX_EN_ATTENTE;
 
     int pos = 0, n = 0;
     for (int k = 0; k < nListe; ++k) {
+        // Lu sur le thread du jeu pendant que le tick (thread du mod) peut
+        // recopier g_exps : emplacement pas encore ecrit = nul (2026-11-28).
+        if (!liste[k]) continue;
         const ApCheck* ac = ApCheckById(liste[k]->locationId);
         const char* s = ac ? ac->description : "(inconnu)";
 

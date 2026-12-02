@@ -355,6 +355,11 @@ void TechPersistanceTick()
 
 void TechPompe()
 {
+    // Revue de code du 2026-11-28 : la relecture de la sauvegarde locale
+    // (RT_Reset, SyncGameState = ecriture de l'etat 2) tournait sur le thread
+    // du mod pendant que le jeu evaluait l'arbre. Elle se fait ici, sur le
+    // thread du jeu ; elle ne travaille qu'au changement de partie.
+    TechPersistanceTick();
     if (PartiePrete()) TechModifsEnAttentePompe();   // modificateurs refuses : nouvel essai
     if (!g_rafraichirArbre || !PartiePrete()) return;
     InterlockedExchange(&g_rafraichirArbre, 0);

@@ -206,6 +206,13 @@ unsigned  PartieGeneration();
 uintptr_t PartieSelection();      // FrostpunkSelectionSystem (0 si absent)
 bool      EconomiePresente();     // global de l'economie non nul : en partie
 
+// Verrou de partie (revue de code du 2026-11-28) : le tick d'une seconde du
+// thread du mod le prend en partage (PartieVerrouTickDebut / Fin, version.cpp),
+// LoadGame en exclusif (hkLoadGame). Un chargement attend donc la fin du tick
+// en cours, et aucun tick ne touche les objets du jeu pendant le chargement.
+void      PartieVerrouTickDebut();
+void      PartieVerrouTickFin();
+
 // --- Diagnostics d'ancrage (F8 au besoin) -----------------------------------
 void DiagAncrages();              // gabarits / entrees : remontee de references
 void DiagGabaritsPrecoces();      // templates presents des le menu ?

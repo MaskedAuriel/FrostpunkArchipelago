@@ -359,31 +359,19 @@ static int32_t hkModifyResource(uintptr_t self, uintptr_t guidPtr,
         for (int i = 0; i < g_resCount && invocations == 0; ++i) {
             ResCtx& c = g_res[i];
             if (!c.valid || c.enAttente == 0) continue;
+            // Economie d'une autre partie (2026-11-28) : credit garde en attente,
+            // jamais passe a un self perime.
+            if (c.self != self) continue;
             int32_t q = c.enAttente;
             c.enAttente = 0;
             AppliquerCredit(c, q);
         }
         LeaveCriticalSection(&g_lock);
 
-        // Popups AP en attente : emises ici, sur le thread du jeu et hors
-        // evenement (jamais depuis le thread du mod).
+        // Les pompes (popups, groupes, bulles, lois...) ne tournent plus ici
+        // (2026-12-02) : PompesDuJeu, appelee par la pompe d'image
+        // (FrostpunkGame::Tick, mod_common.cpp), hors simulation et en pause.
         NoterThread("ModifyResource");
-        if (invocations == 0) {
-            PompeNotifications();
-            CarteAssurerAcces();     // avant : un groupe ne part qu'avec la carte deverrouillee
-            GroupesPompe();
-            DilemmesPompe();
-            LoisPompe();
-            LoisAPPompe();
-            TemperaturePompe();
-            ApItemsPompe();          // apres LoisAPPompe / TemperaturePompe (parties relues)
-            TechPompe();             // arbre rafraichi apres relecture des technos (rechargement)
-            QuetesPompe();
-            DilemmesExplorationPompe();   // apres QuetesPompe : le releve voit les choix d'origine
-            VictoirePompe();
-            HistoriquePompe();
-            VitessePompe();
-        }
     }
 
     // --- Tracage optionnel des variations de stock ------------------------
@@ -399,6 +387,51 @@ static int32_t hkModifyResource(uintptr_t self, uintptr_t guidPtr,
     }
 
     return oModifyResource(self, guidPtr, amount, p4, p5, p6);
+}
+
+// Pompes du thread du jeu (2026-12-02, demande de l'auteur : elles peuvent
+// tourner en pause). Avant : dans hkModifyResource, donc a chaque mouvement de
+// ressource, jamais en pause, et parfois au milieu d'un traitement du jeu.
+// Desormais une fois par image, a l'entree de FrostpunkGame::Tick (aucune
+// simulation, interface ni chargement en cours), seulement en partie.
+// Credits Res_Add en attente, appliques depuis la pompe d'image : sans appel du
+// jeu au setter (pause), un item livre attendait sa ressource jusqu'a la
+// reprise (et la perdait si une sauvegarde etait chargee entre-temps).
+// Contextes valides seulement apres l'ancrage de la partie (PartieInit).
+static void AppliquerCreditsEnAttente()
+{
+    if (!g_lockReady || !PartiePrete()) return;
+    EnterCriticalSection(&g_lock);
+    for (int i = 0; i < g_resCount; ++i) {
+        ResCtx& c = g_res[i];
+        if (!c.valid || c.enAttente == 0 || c.self <= 0x10000) continue;
+        int16_t invocations = 0;   // evenement du setter en cours : on attend
+        if (!SafeRead((void*)(c.self + 0x2120), &invocations, 2) || invocations != 0) continue;
+        int32_t q = c.enAttente;
+        c.enAttente = 0;
+        AppliquerCredit(c, q);
+    }
+    LeaveCriticalSection(&g_lock);
+}
+
+void PompesDuJeu()
+{
+    if (!EconomiePresente()) return;   // menu principal : rien a pomper
+    AppliquerCreditsEnAttente();
+    PompeNotifications();
+    CarteAssurerAcces();     // avant : un groupe ne part qu'avec la carte deverrouillee
+    GroupesPompe();
+    DilemmesPompe();
+    LoisPompe();
+    LoisAPPompe();
+    TemperaturePompe();
+    ApItemsPompe();          // apres LoisAPPompe / TemperaturePompe (parties relues)
+    TechPompe();             // arbre rafraichi apres relecture des technos (rechargement)
+    QuetesPompe();
+    DilemmesExplorationPompe();   // apres QuetesPompe : le releve voit les choix d'origine
+    VictoirePompe();
+    HistoriquePompe();
+    VitessePompe();
 }
 
 int Res_Get(const char* name)

@@ -611,10 +611,11 @@ void MessagesApresChargement()
     g_iconesAReposer = true;
 }
 
-// Boucle du mod (16 ms) : pendant 2 s apres l'ajout, repose nos couleurs par
-// ecriture directe en +0x120 si le preset les a reprises.
+// Thread du jeu (PompeNotifications) : pendant 2 s apres l'ajout, repose nos
+// couleurs par ecriture directe en +0x120 si le preset les a reprises.
 void CouleursMessagesTick()
 {
+    if (!PartiePrete()) return;    // partie quittee ou en chargement : controles peut-etre detruits
     ULONGLONG maintenant = GetTickCount64();
     AcquireSRWLockExclusive(&g_verrouCouleurs);
     for (ControleColore& c : g_ctrlColores) {
@@ -811,6 +812,14 @@ void PompeNotifications()
         g_iconesAReposer = false;
         ReposerIconesMessages("reprise du jeu apres chargement");
     }
+    // Revue de code du 2026-11-28 : la repose des couleurs ecrivait dans les
+    // controles d'interface depuis le thread du mod (toutes les 16 ms) ; un
+    // retour au menu dans les 2 s faisait ecrire dans un controle libere.
+    CouleursMessagesTick();
+    // References de fabrication (systeme, entree CitizensDied) posees par
+    // PartieInit : apres un chargement elles sont perimees jusqu'a la
+    // nouvelle init. Les popups restent en file d'ici la (2026-12-02).
+    if (!PartiePrete()) return;
     for (;;) {
         PopupEnAttente p;
         AcquireSRWLockExclusive(&g_verrouPopups);

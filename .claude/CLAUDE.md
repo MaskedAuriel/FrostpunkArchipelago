@@ -456,12 +456,18 @@ Historique complet (balayage mémoire, mesures, piste des ancrages) :
 
 **Rien qui touche un système du jeu ne doit s'exécuter sur le thread du
 mod** (popups, crédits, créations d'entités). Les actions passent par une
-file et une **pompe** appelée depuis le hook du setter de ressources (thread
-du jeu) : `PompeNotifications`, `GroupesPompe`, `CarteAssurerAcces`,
-`DilemmesPompe`, `LoisPompe`, `LoisAPPompe`, `VictoirePompe`… **Les pompes
-ne tournent pas en pause** : il faut reprendre le jeu. `Translate` et
-`ModifyResource` sont sur le même thread (le thread du jeu). Encore sur le
-thread du mod, à surveiller : `OnItemReceived` (F7) et le tick de scouting.
+file et une **pompe**. **Depuis le 2026-12-02 (revue de code)** : toutes les
+pompes tournent dans la **pompe d'image**, à l'entrée de
+`FrostpunkGame::Tick` (`FUN_141268a70`, Steam `0x1101E80`, `hkTickJeu` dans
+mod_common.cpp) : une fois par image, hors simulation, interface et
+chargement, **y compris en pause**, seulement en partie (`PompesDuJeu`,
+resources.cpp). `ScootingTick` y tourne une fois par seconde ; les crédits
+`Res_Add` y sont aussi appliqués. Le setter de ressources ne fait plus que
+capturer les contextes. `LoadGame` oublie la partie dès son entrée et prend
+en exclusif le verrou de partie que le tick d'une seconde du thread du mod
+prend en partagé. `TechPersistanceTick` tourne dans `TechPompe`, la repose
+des couleurs des messages dans `PompeNotifications`. `Translate` et
+`FrostpunkGame::Tick` sont sur le thread du jeu.
 
 ### Résumés par chantier
 
