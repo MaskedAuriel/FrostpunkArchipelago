@@ -1264,11 +1264,18 @@ void hkRafraichirPanneau(uintptr_t panneau, uintptr_t p2, uintptr_t p3, uintptr_
 // 2026-11-10 : connexion a une autre graine / un autre slot -> la liste des
 // sauvegardes du profil (construite au demarrage avec l'ancienne session) est
 // d'abord reconstruite (sauvegardes_ap.cpp), Continue / Load suivent.
+// 2026-12-02 : la session est verifiee a CHAQUE changement d'etat quand on
+// est connecte, pas seulement au passage deconnecte -> connecte : un passage
+// d'une graine / d'un slot a l'autre entre deux tours de la minuterie
+// (connecte -> connecte) laissait la liste filtree avec l'ancienne session.
 void VerrouSuivreConnexion()
 {
-    if (!g_panneauRafraichi || !g_verrouApplique || ApEstConnecte() == g_verrouConnecte) return;
-    printf("[MENU] connexion %s : boutons du menu mis a jour\n", ApEstConnecte() ? "etablie" : "perdue");
-    if (ApEstConnecte()) SauvegardesSuivreSession();
+    if (!g_panneauRafraichi || !g_verrouApplique) return;
+    bool connecte = ApEstConnecte();
+    bool listeRefaite = connecte && SauvegardesSuivreSession();
+    if (connecte == g_verrouConnecte && !listeRefaite) return;
+    if (connecte != g_verrouConnecte)
+        printf("[MENU] connexion %s : boutons du menu mis a jour\n", connecte ? "etablie" : "perdue");
     __try { hkRafraichirPanneau(g_panneauRafraichi, 0, 0, 0); }
     __except (EXCEPTION_EXECUTE_HANDLER) {
         printf("[MENU] EXCEPTION 0x%08lX au rafraichissement du panneau\n", GetExceptionCode());

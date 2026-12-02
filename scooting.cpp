@@ -1206,6 +1206,99 @@ static int ReparerCargaisonsDe(const uintptr_t* comps, int n, const char* quand)
 // porteur AP existe deja (une partie a ete jouee dans cette session), les
 // items en attente de mods\ap_pending_<GameId>.txt sont reinjectes tout de
 // suite ; sinon le tick s'en charge apres l'init (ScootingChargerEnAttente).
+// --- Instantanes par sauvegarde (bug du 2026-11-28) -------------------------
+// ap_pending_<GameId>.txt decrit ce que portent les scouts au DERNIER instant
+// de la partie. Recharger une sauvegarde anterieure de la meme partie (meme
+// GameId) reinjectait des checks ramasses APRES cette sauvegarde (orphelins
+// donnes au premier nouveau scout si l'expedition n'existait pas encore).
+// Comme pour les livraisons d'items (archipelago.cpp, 2026-11-10) : a chaque
+// ecriture de sauvegarde, copie du fichier dans
+// mods\ap_pending_<GameId>_<date de jeu>.txt ; a la sortie de LoadGame,
+// l'instantane de la meme partie a la meme date remplace le fichier courant.
+// Sans instantane (sauvegarde anterieure au correctif) : rien ne change.
+
+static bool GameIdDuScenario(uint64_t gid[2])
+{
+    gid[0] = gid[1] = 0;
+    uintptr_t scn = SystemeParId(IdSysteme::Scenario);
+    return scn && SafeRead((void*)(scn + 0x110), gid, 16) && (gid[0] || gid[1]);
+}
+
+// date == 0 : fichier courant ; sinon instantane de cette date de jeu.
+static void CheminPending(char* out, int maxlen, const uint64_t gid[2], uint64_t date)
+{
+    char base[MAX_PATH] = { 0 };
+    GetModuleFileNameA(NULL, base, MAX_PATH);
+    for (int i = (int)strlen(base) - 1; i >= 0; --i) if (base[i] == '\\') { base[i + 1] = 0; break; }
+    if (date)
+        _snprintf_s(out, maxlen, _TRUNCATE, "%smods\\ap_pending_%016llX%016llX_%016llX.txt", base,
+            (unsigned long long)gid[1], (unsigned long long)gid[0], (unsigned long long)date);
+    else
+        _snprintf_s(out, maxlen, _TRUNCATE, "%smods\\ap_pending_%016llX%016llX.txt", base,
+            (unsigned long long)gid[1], (unsigned long long)gid[0]);
+}
+
+// Copie 'source' dans 'cible' (absente = cible vide). Renvoie le nombre de
+// lignes copiees, -1 si la cible ne peut pas etre ecrite.
+static int CopierFichierPending(const char* source, const char* cible)
+{
+    char contenu[MAX_EN_ATTENTE * 2 * 32] = { 0 };
+    size_t taille = 0;
+    FILE* f = nullptr;
+    if (fopen_s(&f, source, "rb") == 0 && f) {
+        taille = fread(contenu, 1, sizeof(contenu) - 1, f);
+        fclose(f);
+    }
+    contenu[taille] = 0;
+    FILE* g = nullptr;
+    if (fopen_s(&g, cible, "wb") != 0 || !g) return -1;
+    if (taille) fwrite(contenu, 1, taille, g);
+    fclose(g);
+    int lignes = 0;
+    for (size_t i = 0; i < taille; ++i) if (contenu[i] == '\n') ++lignes;
+    return lignes;
+}
+
+void ScootingAvantSauvegarde()
+{
+    uint64_t gid[2];
+    uint64_t date = LoisDateDeJeu();
+    if (!GameIdDuScenario(gid) || !date) {
+        printf("[PERSIST] sauvegarde : partie ou date illisible, pas d'instantane des scouts\n");
+        return;
+    }
+    char courant[MAX_PATH], instantane[MAX_PATH];
+    CheminPending(courant, MAX_PATH, gid, 0);
+    CheminPending(instantane, MAX_PATH, gid, date);
+    int n = CopierFichierPending(courant, instantane);
+    if (n < 0) printf("[PERSIST] sauvegarde : ecriture de l'instantane des scouts impossible\n");
+    else printf("[PERSIST] sauvegarde (date de jeu %llX) : instantane des scouts, %d check(s) porte(s)\n",
+        (unsigned long long)date, n);
+}
+
+// Sortie de LoadGame : l'instantane de la sauvegarde chargee devient le
+// fichier courant (avant toute reinjection et avant la relecture du tick).
+static void RestaurerInstantanePending(const uint64_t gid[2])
+{
+    uint64_t date = LoisDateDeJeu();
+    if (!date) {
+        printf("[PERSIST] chargement : date de jeu illisible, checks des scouts inchanges\n");
+        return;
+    }
+    char courant[MAX_PATH], instantane[MAX_PATH];
+    CheminPending(courant, MAX_PATH, gid, 0);
+    CheminPending(instantane, MAX_PATH, gid, date);
+    if (GetFileAttributesA(instantane) == INVALID_FILE_ATTRIBUTES) {
+        printf("[PERSIST] chargement (date de jeu %llX) : pas d'instantane des scouts, fichier courant garde\n",
+            (unsigned long long)date);
+        return;
+    }
+    int n = CopierFichierPending(instantane, courant);
+    if (n < 0) printf("[PERSIST] chargement : reecriture du fichier des scouts impossible\n");
+    else printf("[PERSIST] chargement (date de jeu %llX) : checks des scouts de la sauvegarde repris (%d)\n",
+        (unsigned long long)date, n);
+}
+
 void ScootingApresChargement()
 {
     uintptr_t comps[16];
@@ -1220,15 +1313,16 @@ void ScootingApresChargement()
         NettoyerRessourcesSites(sites, nSites, "sortie de LoadGame");
     }
 
-    uintptr_t def = ApPorteurDef(), scn = SystemeParId(IdSysteme::Scenario);
+    uintptr_t def = ApPorteurDef();
     uint64_t gid[2] = {};
     int reinjectes = 0;
-    if (def && scn && SafeRead((void*)(scn + 0x110), gid, sizeof(gid)) && (gid[0] || gid[1])) {
-        char base[MAX_PATH] = { 0 }, chemin[MAX_PATH];
-        GetModuleFileNameA(NULL, base, MAX_PATH);
-        for (int i = (int)strlen(base) - 1; i >= 0; --i) if (base[i] == '\\') { base[i + 1] = 0; break; }
-        _snprintf_s(chemin, sizeof(chemin), _TRUNCATE, "%smods\\ap_pending_%016llX%016llX.txt", base,
-            (unsigned long long)gid[1], (unsigned long long)gid[0]);
+    bool gidLu = GameIdDuScenario(gid);
+    // Avant tout : le fichier courant reprend l'etat de cette sauvegarde
+    // (aussi quand le porteur n'existe pas encore : le tick le relira).
+    if (gidLu) RestaurerInstantanePending(gid);
+    if (def && gidLu) {
+        char chemin[MAX_PATH];
+        CheminPending(chemin, MAX_PATH, gid, 0);
         int parExp[16] = {};
         FILE* f = nullptr;
         if (fopen_s(&f, chemin, "r") == 0 && f) {

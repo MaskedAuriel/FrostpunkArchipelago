@@ -40,6 +40,10 @@ void ScootingChargerEnAttente();
 // cargaisons a definition morte videes avant le 1er tick, items AP en
 // attente reinjectes si le porteur existe deja.
 void ScootingApresChargement();
+// Thread du jeu, ecriture d'une sauvegarde (hook de sauvegardes_ap.cpp) :
+// instantane des checks portes par les scouts a cette date de jeu, repris par
+// ScootingApresChargement quand cette sauvegarde est rechargee.
+void ScootingAvantSauvegarde();
 void ScootingReparerCargaisons();
 void ScootingSauverEnAttente();
 bool InjecterPorteur(uintptr_t comp, uintptr_t def, int64_t quantite);

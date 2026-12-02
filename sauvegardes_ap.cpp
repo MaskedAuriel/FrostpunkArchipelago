@@ -11,6 +11,7 @@
 #include "sauvegardes_ap.h"
 #include "mod_common.h"
 #include "archipelago.h"
+#include "scooting.h"      // ScootingAvantSauvegarde
 #include "MinHook.h"
 #include <cstdio>
 #include <cwchar>
@@ -85,6 +86,24 @@ int LireNoms(wchar_t (*noms)[MAX_NOM], int max)
     return n;
 }
 
+// Pour le journal (2026-12-02) : dossier de session d'un chemin
+// "...\mods\<dossier>\ap_sauvegardes.txt", ou "aucune session" quand le
+// fichier est directement dans mods\ (pas de session relue ni connectee).
+void SessionPourJournal(const char* chemin, char* out, size_t taille)
+{
+    strcpy_s(out, taille, "aucune session");
+    if (!chemin || !chemin[0]) return;
+    const char* fin = strrchr(chemin, '\\');
+    if (!fin) return;
+    const char* debut = fin;
+    while (debut > chemin && debut[-1] != '\\') --debut;
+    size_t n = (size_t)(fin - debut);
+    if (n == 4 && _strnicmp(debut, "mods", 4) == 0) return;
+    if (n >= taille) n = taille - 1;
+    memcpy(out, debut, n);
+    out[n] = 0;
+}
+
 bool NomConnu(const wchar_t* nom, wchar_t (*noms)[MAX_NOM], int n)
 {
     for (int i = 0; i < n; ++i) if (_wcsicmp(noms[i], nom) == 0) return true;
@@ -104,19 +123,26 @@ uintptr_t hkEcrireSauvegarde(uintptr_t profil, uintptr_t nom, uintptr_t p3, uint
         char journal[MAX_NOM];
         PourJournal(w, journal, sizeof(journal));
         int n = LireNoms(g_noms, 1024);
+        char chemin[MAX_PATH] = "", session[96];
+        if (!ApCheminSession(chemin, sizeof(chemin), FICHIER)) chemin[0] = 0;
+        SessionPourJournal(chemin, session, sizeof(session));
         if (!NomConnu(w, g_noms, n)) {
-            char chemin[MAX_PATH], utf8[MAX_NOM * 4];
+            char utf8[MAX_NOM * 4];
             FILE* f = nullptr;
-            if (WideCharToMultiByte(CP_UTF8, 0, w, -1, utf8, sizeof(utf8), nullptr, nullptr) > 0 &&
-                ApCheminSession(chemin, sizeof(chemin), FICHIER) && fopen_s(&f, chemin, "a") == 0 && f) {
+            int err = -1;
+            if (WideCharToMultiByte(CP_UTF8, 0, w, -1, utf8, sizeof(utf8), nullptr, nullptr) > 0 && chemin[0] &&
+                (err = fopen_s(&f, chemin, "a")) == 0 && f) {
                 fprintf(f, "%s\n", utf8);
                 fclose(f);
-                printf("[SAV] sauvegarde \"%s\" notee dans la session\n", journal);
-            } else printf("[SAV] sauvegarde \"%s\" : ecriture de %s impossible\n", journal, FICHIER);
-        }
+                printf("[SAV] sauvegarde \"%s\" notee dans la session %s\n", journal, session);
+            } else printf("[SAV] sauvegarde \"%s\" : ecriture de %s impossible (session %s, errno %d) : "
+                          "elle sera masquee de la liste\n", journal, FICHIER, session, err);
+        } else printf("[SAV] sauvegarde \"%s\" deja notee dans la session %s\n", journal, session);
     } else printf("[SAV] ecriture d'une sauvegarde : nom illisible (0x%llX)\n", (unsigned long long)nom);
     // Instantane des livraisons d'items AP a cette date de jeu (2026-11-10).
     ApItemsAvantSauvegarde();
+    // Instantane des checks portes par les scouts (2026-11-28).
+    ScootingAvantSauvegarde();
     return oEcrireSauvegarde(profil, nom, p3, p4);
 }
 
@@ -162,8 +188,10 @@ uintptr_t hkListerFichiers(uintptr_t profil, uintptr_t liste, uintptr_t dossier,
     uintptr_t zero = 0;
     for (int i = gardees; i < nombre; ++i) SafeWrite((void*)(tab + i * 8), &zero, 8);
     SafeWrite((void*)(liste + 8), &gardees, 4);
-    printf("[SAV] liste des sauvegardes : %d fichier(s), %d de la session gardee(s) (%d nom(s) notes)\n",
-        nombre, gardees, nNoms);
+    char session[96];
+    SessionPourJournal(g_sessionListe, session, sizeof(session));
+    printf("[SAV] liste des sauvegardes : %d fichier(s), %d de la session gardee(s) (%d nom(s) notes, session %s)\n",
+        nombre, gardees, nNoms, session);
     return r;
 }
 

@@ -58,6 +58,14 @@ parce qu'il est difficile : l'auteur a refusé cette proposition à chaque fois.
   `MettreAJourListePortee`, `ToucheAppuyee`).
 - L'auteur teste lui-même, en jeu, et renvoie les logs. Ne pas présumer d'un
   résultat : attendre le retour.
+- **Essais en jeu par Claude (quand l'auteur l'autorise) : sauvegarde et
+  chargement rapides** (auteur, 2026-11-26). Dès que la situation d'essai
+  est en place, faire une **sauvegarde rapide** (« / » du pavé numérique),
+  puis repartir de cette sauvegarde au lieu de refaire une partie. Le
+  **chargement rapide** se fait par « * » du pavé numérique. Après une
+  relance du jeu, charger au menu principal par le bouton du haut,
+  **« Resume story »**, et pas par Load Game. La sauvegarde rapide peut être
+  écrasée librement, jamais une sauvegarde nommée de l'auteur.
 
 ---
 
@@ -144,6 +152,7 @@ parce qu'il est difficile : l'auteur a refusé cette proposition à chaque fois.
 | `versions_jeu.h/.cpp` | **Versions de l'exe** (2026-11-07) : Epic (`0x611CFD2D`) et Steam (`0x68E665D9`) détectées par l'en-tête PE ; `Adr(rvaEpic)` traduit toute adresse (identité sur Epic, table `VERSION_STEAM` sur Steam) ; exe inconnu = aucun hook ; `FichierAtlasVersion` (atlas des bâtiments Steam). **Toute nouvelle adresse s'écrit `Adr(0x…)` en RVA Epic et entre dans `VERSION_STEAM`** (`outils\portage\`) |
 | `historique_ap.h/.cpp` | **Historique de la session AP et légende des icônes** (2026-11-21) : hook de la création de l'écran en jeu `FUN_14196b2d0` (racine `FRAME` du HUD), `HistoriquePompe` (thread du jeu) → bouton du HUD + panneau d'historique (clone de `TutorialSummaryPanel`) ; hooks des inits du livre et de l'arbre des technos → légendes ; réglages d'aspect en tête du fichier ; relevé `[HIST]` coupé |
 | `schema_reflexion.h/.cpp` | **Big map** : relevé unique du PropertyManager (classes, propriétés dans l'ordre de sérialisation) → `logs\schema_reflexion.tsv`, pour décoder les scènes hors jeu (`outils\scenes.py`) |
+| `vitesse.h/.cpp` | **Vitesse du jeu** (2026-12-02) : palier turbo (Very fast x facteur, pose dans la table des paliers `+0x2C38FE4`) et retours forces a x1 du jeu neutralises (journee, meteo, carte, bulle, techno, sequence) ; log `[VITESSE]` |
 | `quetes.h/.cpp` | **Quêtes** : relevé F9 (`[QUETE]`, thread du jeu via `QuetesPompe`) des répertoires, quêtes, objectifs, effets, et des événements portant un effet de quête ou d'acte |
 
 ---
@@ -152,7 +161,6 @@ parce qu'il est difficile : l'auteur a refusé cette proposition à chaque fois.
 
 Ces règles sont issues de crashs réels. Les enfreindre casse le jeu.
 
-| `vitesse.h/.cpp` | **Vitesse du jeu** (2026-12-02) : palier turbo (Very fast x facteur, pose dans la table des paliers `+0x2C38FE4`) et retours forces a x1 du jeu neutralises (journee, meteo, carte, bulle, techno, sequence) ; log `[VITESSE]` |
 1. **Ne jamais donner au jeu un tampon statique.**
    Toute chaîne ou structure remise au moteur doit être allouée par
    **l'allocateur du moteur** (`MoteurAlloc`, `modBase + 0xE27BF0`). Un tampon
@@ -776,20 +784,6 @@ des couleurs des messages dans `PompeNotifications`. `Translate` et
   38 scènes décodées puis réencodées sont identiques octet pour octet
   (validé le 2026-11-09). Suite : charger une scène modifiée en jeu.
 
-### Constantes et touches de debug
-
-**Toutes retirées le 2026-11-04** (demande de l'auteur) : `EXPEDITIONS_RAPIDES`
-(scooting.cpp), `LOIS_SANS_DELAI` (lois.cpp), touches F3–F9 et F11
-(version.cpp). (`SITES_TIRAGE_FIXE = true` est voulu, ce n'est pas du
-debug.) Icônes et noms des checks : scouts du serveur (`ApIconeDuCheck`,
-`ApNomDuScout`) ; `IconeCheckDeTest` / `IconeDuCheckDeTest` ne servent plus
-que de repli sans scout (`ScenariosRecevoirItemsDeTest` supprimé le
-2026-11-04 : les déblocages viennent du serveur). Valeurs par défaut
-remplacées par le `slot_data` (`ApAppliquerSlotData`, archipelago.cpp,
-appelé par le réseau ; `mods\ap_slot_data.txt` supprimé le 2026-11-04) :
-`g_difficulteCible` (scenarios_ap.cpp, Hard), `g_scenariosGoal` (A New
-Home seul), `g_heuresLivraison` (24 h).
-
 - **Vitesse du jeu (turbo, retours a x1)** — `.claude/chantiers/vitesse.md`.
   **2026-12-02** (demande de l'auteur), `vitesse.h/.cpp`. Vitesse = float
   `*(+0x2C30130) + 0xD0` ; paliers = table `+0x2C38FE4` (GameConfig
@@ -808,6 +802,20 @@ Home seul), `g_heuresLivraison` (24 h).
   le 2026-12-02** (place a droite de Very fast hors de la rangee
   `GameSpeedPanel`, ecart des boutons `UILayout +0x290` ramene a 2) ;
   retours a x1 neutralises : pas encore confirmes un par un.
+
+### Constantes et touches de debug
+
+**Toutes retirées le 2026-11-04** (demande de l'auteur) : `EXPEDITIONS_RAPIDES`
+(scooting.cpp), `LOIS_SANS_DELAI` (lois.cpp), touches F3–F9 et F11
+(version.cpp). (`SITES_TIRAGE_FIXE = true` est voulu, ce n'est pas du
+debug.) Icônes et noms des checks : scouts du serveur (`ApIconeDuCheck`,
+`ApNomDuScout`) ; `IconeCheckDeTest` / `IconeDuCheckDeTest` ne servent plus
+que de repli sans scout (`ScenariosRecevoirItemsDeTest` supprimé le
+2026-11-04 : les déblocages viennent du serveur). Valeurs par défaut
+remplacées par le `slot_data` (`ApAppliquerSlotData`, archipelago.cpp,
+appelé par le réseau ; `mods\ap_slot_data.txt` supprimé le 2026-11-04) :
+`g_difficulteCible` (scenarios_ap.cpp, Hard), `g_scenariosGoal` (A New
+Home seul), `g_heuresLivraison` (24 h).
 
 **Journaux nettoyes pour la 1.0 (2026-11-22, demande de l'auteur)** : retires
 les dumps de structures et d'arbres d'interface (`[POPUP]`, `[MENU]`,

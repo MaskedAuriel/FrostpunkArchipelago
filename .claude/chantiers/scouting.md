@@ -290,3 +290,33 @@ groupe pour contexte (gabarit `SurvivorsFromExpeditionSite`).
   (porte 1), exp 19 avec celui de Mountain Pass. Correctif (compilé à 13:44,
   déployé sur Steam à 13:46) : une cargaison faite de nos seuls items AP
   (`cargo == nEnAttente`) compte comme vide.
+
+## 2026-11-28 — Checks des scouts repris d'un état postérieur à la sauvegarde rechargée
+
+- **Retour (joueur)** : après une défaite, une sauvegarde **antérieure**
+  de la même partie a été rechargée (même GameId) ; les scouts portaient
+  des checks de la fin de la partie perdue.
+- **Cause** : `ap_pending_<GameId>.txt` décrit ce que portent les scouts
+  au **dernier instant** de la partie, pas à la date d'une sauvegarde.
+  Au rechargement, `ScootingApresChargement` puis `ScootingChargerEnAttente`
+  réinjectaient les checks ramassés **après** la sauvegarde (scouts de même
+  id ; sinon orphelins donnés au premier nouveau scout). Même défaut que
+  les livraisons d'items corrigées le 2026-11-10 (archipelago.cpp).
+- **Décision de l'auteur** : l'état des scouts suit la sauvegarde. Un check
+  ramassé après la sauvegarde et non livré disparaît des scouts ; son site
+  n'est pas exploré dans cette sauvegarde, il se reprend normalement. Un
+  check livré entre-temps est coché sur le serveur (`ApSiteDejaCoche`).
+- **Correctif** (scooting.cpp, sauvegardes_ap.cpp) : `ScootingAvantSauvegarde`
+  (appelée par `hkEcrireSauvegarde`, à côté d'`ApItemsAvantSauvegarde`)
+  copie le fichier courant dans `mods\ap_pending_<GameId>_<date de jeu>.txt`
+  (date = `LoisDateDeJeu`). À la sortie de `LoadGame`,
+  `RestaurerInstantanePending` (début de `ScootingApresChargement`, même
+  sans porteur) recopie l'instantané de la même partie à la même date sur
+  le fichier courant, avant la réinjection et la relecture du tick. Sans
+  instantané (sauvegarde antérieure au correctif) : fichier courant gardé.
+  Journal : `[PERSIST] sauvegarde (date de jeu X) : instantane des scouts,
+  N check(s) porte(s)` et `[PERSIST] chargement (date de jeu X) : checks des
+  scouts de la sauvegarde repris (N)` / `pas d'instantane …`.
+- Compilé, déployé sur Steam (10:03). **Non testé.** Test : scout chargé
+  d'un check → sauvegarde rapide ; ramasser un 2e check avec un autre
+  scout (ou le même) ; chargement rapide → seul l'état de la sauvegarde.

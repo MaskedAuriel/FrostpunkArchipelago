@@ -307,3 +307,51 @@ même taille) et `0x111D3A0` (appels de `0x1120CD0` identiques à ceux de
 `FUN_1412878d0`, octets autour de `+0x1B0` identiques). Journal `[SAV]
 session changee …` / `[SAV] liste des sauvegardes reconstruite : N …`.
 Compilé, déployé Epic + Steam, non testé.
+
+### 2026-12-02 — Sauvegardes de la session invisibles chez un joueur (diagnostic)
+
+Signalement d'un joueur : il ne voyait pas les sauvegardes de sa session AP
+dans Load / Continue. Pas de journal du joueur. Revue du code et de Ghidra :
+- **Toutes les écritures passent par le hook** : un seul écrivain du dossier
+  `saves`, `FUN_1412892f0` (l'autre appelant de `FUN_141ce0e70`,
+  `FUN_141ce11b0`, écrit ailleurs). Chaîne unique `FUN_141268130` (sauvegarde
+  de la partie) → `FUN_141289950` (ajout au cache profil `+0x1B0`) →
+  `FUN_1412892f0`. Sauvegarde sans nom (`param_2 == 0`) = nom tiré
+  `"Saved game %3d"`, noté comme les autres. Ironman / automatique : même
+  chemin. Après une écriture réussie, `FUN_1412841e0(profil, ancien nom)`
+  peut supprimer la sauvegarde précédente (réglage `DAT_142c3cb58 +0x48`) :
+  sans effet sur la visibilité.
+- **Noms** : la liste du jeu coupe au dernier `.` ; nos noms sont comparés
+  sans `.save`, insensibles à la casse, en UTF-8 : concordent (espaces en fin
+  compris, ex. `"JE CROIS "` dans les journaux de l'auteur).
+- **Reconstruction à la connexion** (`SauvegardesSuivreSession`) : identique
+  à la fin de `FUN_1412878d0` ; `FUN_141284eb0` remet la liste à zéro
+  (allocateur 0, comme le cache) → branche « déplacement ». Jamais vue dans
+  un journal (aucune connexion à une autre session au lancement), mais
+  conforme.
+- **Droits d'écriture** : `BUILTIN\Utilisateurs:(F)` sur les dossiers Epic et
+  Steam par défaut : `mods\` inscriptible. Un échec d'écriture de
+  `ap_sauvegardes.txt` masquerait toutes les sauvegardes, désormais journalisé.
+
+**Trous bouchés** (compilé, déployé Steam, non testé) :
+1. `version.cpp` : `InstallHooksSauvegardes` posé **après** `ReseauDemarrer`
+   (avant : quelques instructions d'écart où une liste du profil aurait été
+   filtrée sans session relue).
+2. `menu_ap.cpp`, `VerrouSuivreConnexion` : la session est vérifiée à chaque
+   changement d'état **quand on est connecté**, plus seulement au passage
+   déconnecté → connecté (un passage d'un slot / d'une graine à l'autre entre
+   deux tours de la minuterie de 250 ms laissait la liste de l'ancienne
+   session) ; panneau rafraîchi si la liste a été refaite.
+3. Journal : le dossier de session apparaît dans `[SAV] liste des
+   sauvegardes : … (… session ap_<graine>_<slot>)` (ou `aucune session`),
+   dans `[SAV] sauvegarde "…" notee dans la session …`, et l'échec
+   d'écriture donne la session et l'errno.
+
+**Cause la plus probable côté joueur** (aucun bug franc trouvé) : notes de
+session perdues ou d'une autre session — dossier `mods\` supprimé ou remplacé
+à une mise à jour du mod (le README demande de le garder), graine régénérée
+(nouvelle salle = nouvelle graine = nouveau dossier, voulu), sauvegardes
+venues d'un autre PC ou du cloud Steam / Epic, ou faites sans le mod. À
+demander au joueur : son `mods\logs\session_<date>.log` (lignes `[SAV]` et
+`[AP NET] derniere session` / `Connected`) et la liste de ses dossiers
+`mods\ap_*_*`.

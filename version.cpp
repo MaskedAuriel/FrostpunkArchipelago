@@ -466,7 +466,6 @@ DWORD WINAPI PayloadThread(LPVOID)
 	InstallHooksScenarios(modBase);   // scenarios verrouilles tant qu'Archipelago ne les debloque pas
 	InstallHooksVictoire(modBase);    // fin de partie : checks de victoire selon le mode
 	InstallHooksVitesse(modBase);     // palier turbo, retours forces a x1 neutralises (2026-12-02)
-	InstallHooksSauvegardes(modBase); // liste des sauvegardes : celles de la session Archipelago seulement
 
 
 	ScootingPayloadsInit();   // tous les sites AP (known_ap_ids.h) deviennent des checks
@@ -474,6 +473,10 @@ DWORD WINAPI PayloadThread(LPVOID)
 	// Reseau Archipelago : derniere session (slot_data, scenarios debloques par
 	// les items deja recus), puis thread reseau ; connexion au clic sur Connect.
 	ReseauDemarrer();
+	// Liste des sauvegardes : celles de la session Archipelago seulement.
+	// Posee APRES ReseauDemarrer (2026-12-02) : la liste du profil ne doit
+	// jamais etre filtree avant que la derniere session soit relue.
+	InstallHooksSauvegardes(modBase);
 	InstallResourceHooks(modBase);
 	InstallResearchHooks(modBase);
 	InstallLocHooks(modBase);	
